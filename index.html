@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f3ed">
+  <title>Fieldnotes | Expense overview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f3ed;
+      --surface: #fffefa;
+      --ink: #202b25;
+      --muted: #788078;
+      --line: #dedfd6;
+      --forest: #285d46;
+      --forest-dark: #194533;
+      --leaf: #dce9dc;
+      --coral: #d8765e;
+      --gold: #d5aa52;
+      --blue: #6a8a9b;
+      --shadow: 0 12px 35px rgba(34, 47, 38, .06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    button, select { font: inherit; }
+    button, select { -webkit-tap-highlight-color: transparent; }
+    .shell { max-width: 1440px; margin: 0 auto; padding: 0 42px 56px; }
+    .page-head {
+      display: flex; align-items: end; justify-content: space-between; gap: 24px;
+      padding: 34px 0 26px;
+    }
+    .eyebrow { margin: 0 0 7px; color: var(--forest); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font: 400 38px/1.1 Georgia, "Times New Roman", serif; letter-spacing: 0; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .button {
+      min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
+      gap: 9px; padding: 0 15px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600;
+      transition: background .16s ease, transform .16s ease, border-color .16s ease;
+    }
+    .button:hover { border-color: #aeb9aa; background: #fff; transform: translateY(-1px); }
+    .button-primary { border-color: var(--forest); background: var(--forest); color: white; }
+    .button-primary:hover { border-color: var(--forest-dark); background: var(--forest-dark); }
+    .button-quiet { background: transparent; }
+    .button[hidden] { display: none; }
+    .mapping {
+      display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
+      margin: 0 0 20px; padding: 15px 18px; border: 1px solid var(--line);
+      border-radius: 7px; background: rgba(255, 254, 250, .75);
+    }
+    .mapping[hidden] { display: none; }
+    .mapping-title { align-self: center; margin-right: 4px; font-size: 12px; font-weight: 700; }
+    .field { display: grid; gap: 5px; }
+    .field label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .field select, .filter-select {
+      height: 36px; min-width: 138px; padding: 0 30px 0 10px; border: 1px solid var(--line);
+      border-radius: 5px; background: var(--surface); color: var(--ink); cursor: pointer;
+    }
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin: 0 0 15px; padding: 12px 15px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .filter-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-select { position: relative; min-width: 120px; }
+    .filter-select-trigger {
+      width: 100%; height: 34px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px;
+      background: var(--surface); color: var(--ink); cursor: pointer; font-size: 12px;
+    }
+    .filter-select-trigger:hover, .filter-select-trigger[aria-expanded="true"] { border-color: #aeb9aa; }
+    .filter-select-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-select-menu {
+      position: absolute; z-index: 20; top: calc(100% + 5px); left: 0;
+      width: max(100%, 180px); max-height: 230px; overflow-y: auto;
+      padding: 6px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .filter-select-menu[hidden] { display: none; }
+    .filter-select-option {
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px;
+      border-radius: 4px; cursor: pointer; font-size: 12px;
+    }
+    .filter-select-option:hover { background: #f1f3ec; }
+    .filter-select-option input { accent-color: var(--forest); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 0 0 15px; }
+    .kpi {
+      min-height: 116px; padding: 17px 19px; border: 1px solid var(--line); border-radius: 7px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .kpi-label { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .kpi-value { margin: 9px 0 0; font: 400 29px/1.1 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+    .kpi-note { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
+    .charts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px; margin-bottom: 15px; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); box-shadow: var(--shadow); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 12px; }
+    .panel-title { margin: 0; font-size: 13px; font-weight: 700; }
+    .panel-meta { color: var(--muted); font-size: 11px; }
+    .chart-area { height: 215px; display: flex; align-items: stretch; gap: 10px; padding: 13px 18px 16px; }
+    .month-column { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: end; gap: 7px; min-width: 0; }
+    .bar-value { min-height: 13px; color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .bar-track { width: min(100%, 34px); height: 145px; display: flex; align-items: end; overflow: hidden; border-radius: 4px 4px 2px 2px; background: #eff0e9; }
+    .bar { width: 100%; min-height: 2px; border-radius: 4px 4px 2px 2px; background: var(--forest); transform-origin: bottom; animation: grow .48s ease both; }
+    .bar-values { display: flex; gap: 5px; min-height: 13px; }
+    .bar-values .bar-value { color: var(--forest); }
+    .bar-values .bar-value.investment { color: var(--gold); }
+    .bar-group { display: flex; align-items: end; gap: 4px; height: 145px; }
+    .bar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 145px; }
+    .bar-item .bar-track { width: 18px; height: auto; flex: 1 1 auto; }
+    .bar-label { color: var(--muted); font-size: 8px; line-height: 1; }
+    .bar.investment { background: var(--gold); }
+    .month-label { max-width: 100%; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .category-list { display: grid; gap: 14px; padding: 13px 18px 18px; }
+    .category-row { display: grid; grid-template-columns: minmax(72px, 1fr) minmax(70px, 1.6fr) auto; align-items: center; gap: 10px; }
+    .category-name { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .category-track { height: 7px; overflow: hidden; border-radius: 5px; background: #eff0e9; }
+    .category-bar { height: 100%; border-radius: inherit; background: var(--coral); }
+    .category-amount { min-width: 66px; color: var(--muted); font-size: 10px; text-align: right; white-space: nowrap; }
+    .table-panel { overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #f8f8f3; }
+    th { padding: 10px 18px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    td { padding: 12px 18px; border-top: 1px solid #eeeee7; font-size: 12px; }
+    .amount-cell { color: var(--forest-dark); font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; white-space: nowrap; }
+    th:last-child { text-align: right; }
+    .category-pill { display: inline-block; max-width: 210px; overflow: hidden; padding: 3px 8px; border-radius: 4px; background: #edf2eb; color: var(--forest-dark); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+    .dashboard[hidden] { display: none; }
+    .notice { margin: 12px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+    .status-message { min-height: 18px; margin: 8px 0; color: #a44f3c; font-size: 12px; }
+    .footer { display: flex; justify-content: space-between; gap: 15px; margin-top: 18px; color: var(--muted); font-size: 10px; }
+    @keyframes grow { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+    @media (max-width: 820px) {
+      .shell { padding: 0 22px 40px; }
+      .charts { grid-template-columns: 1fr; }
+      .page-head { align-items: start; flex-direction: column; }
+      .actions { align-self: stretch; }
+      .mapping-title { flex-basis: 100%; }
+      .field { flex: 1 1 145px; }
+      .field select { width: 100%; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 0 15px 28px; }
+      .page-head { padding: 27px 0 20px; }
+      h1 { font-size: 32px; }
+      .filter-bar { align-items: start; flex-direction: column; }
+      .filters { width: 100%; }
+      .filter-select { flex: 1; min-width: 0; }
+      .kpis { grid-template-columns: 1fr; gap: 9px; }
+      .kpi { min-height: 91px; padding: 14px 16px; }
+      .kpi-value { font-size: 25px; }
+      .chart-area { gap: 5px; padding-right: 10px; padding-left: 10px; }
+      .bar-track { width: min(100%, 25px); }
+      th, td { padding-right: 12px; padding-left: 12px; }
+      .category-pill { max-width: 120px; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="page-head">
+      <div>
+        <p class="eyebrow">Personal finances</p>
+        <h1>Expense overview</h1>
+        <p class="subtitle">A clear view of where your money goes.</p>
+      </div>
+      <div class="actions">
+        <button class="button button-quiet" id="resetButton" type="button" hidden>Clear data</button>
+        <button class="button button-primary" id="connectButton" type="button">Connect Google Sheet</button>
+      </div>
+    </section>
+
+    <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
+
+    <section class="dashboard" id="dashboard" hidden>
+      <div class="filter-bar">
+        <span class="filter-label">Explore transactions</span>
+        <div class="filters">
+          <div class="filter-select" id="monthFilter" data-all-label="All months" data-trigger-label="Months" aria-label="Filter by month"></div>
+          <div class="filter-select" id="paidByFilter" data-all-label="All paid by" data-trigger-label="Paid by" aria-label="Filter by who paid"></div>
+          <div class="filter-select" id="categoryFilter" data-all-label="All categories" data-trigger-label="Categories" aria-label="Filter by category"></div>
+          <div class="filter-select" id="forFilter" data-all-label="Expense for" data-trigger-label="Expense for" aria-label="Filter by expense for"></div>
+        </div>
+      </div>
+
+      <section class="kpis" aria-label="Expense summary">
+        <article class="kpi"><p class="kpi-label">Total spent</p><p class="kpi-value" id="totalSpent">-</p><p class="kpi-note" id="totalNote">Across selected transactions</p></article>
+        <article class="kpi"><p class="kpi-label">Investments</p><p class="kpi-value" id="investmentSpent">-</p><p class="kpi-note">Separate from spending</p></article>
+        <article class="kpi"><p class="kpi-label">Average expense per day</p><p class="kpi-value" id="averageSpent">-</p><p class="kpi-note">Per active day</p></article>
+        <article class="kpi"><p class="kpi-label">Transactions</p><p class="kpi-value" id="transactionCount">-</p><p class="kpi-note" id="countNote">Recorded expenses</p></article>
+      </section>
+
+      <section class="charts" aria-label="Spending charts">
+        <article class="panel">
+          <div class="panel-head"><h2 class="panel-title">Paid by</h2><span class="panel-meta" id="monthChartMeta">Expense & investment</span></div>
+          <div class="chart-area" id="monthChart"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><h2 class="panel-title">By category</h2><span class="panel-meta" id="categoryChartMeta">Share of spend</span></div>
+          <div class="category-list" id="categoryChart"></div>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-head"><h2 class="panel-title">Transactions</h2><span class="panel-meta" id="tableMeta"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Category</th><th>For</th><th>Paid by</th><th>Details</th><th>Amount</th></tr></thead>
+            <tbody id="transactionRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="notice">Sheet values are read directly into this browser tab and cleared when you close or refresh it.</p>
+    </section>
+
+    <footer class="footer"><span>Fieldnotes · Personal expense overview</span><span>This app only reads the selected sheet; it does not save changes.</span></footer>
+  </main>
+
+  <script src="./google-config.js"></script>
+  <script>
+    "use strict";
+
+    const connectButton = document.getElementById("connectButton");
+    const statusMessage = document.getElementById("statusMessage");
+    const dashboard = document.getElementById("dashboard");
+    const resetButton = document.getElementById("resetButton");
+    const monthFilter = document.getElementById("monthFilter");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const forFilter = document.getElementById("forFilter");
+    const paidByFilter = document.getElementById("paidByFilter");
+    const filterControls = [monthFilter, paidByFilter, categoryFilter, forFilter];
+    const TARGET_SPREADSHEET_ID = "1BSokJwZxwRS0r52h5Db3FWP9JWpfWm4keAYuykKs-SA";
+    const TARGET_SHEET_GID = 189914979;
+    const GOOGLE_SHEETS_READ_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+    const CURRENCY = "INR";
+
+    let sourceRows = [];
+    let headers = [];
+    let transactions = [];
+    let columnMap = {};
+    let accessToken = null;
+    let tokenClient = null;
+
+    function setupMultiSelect(filter) {
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "filter-select-trigger";
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.innerHTML = `<span>${escapeHTML(filter.dataset.triggerLabel)}</span><span aria-hidden="true">▾</span>`;
+
+      const menu = document.createElement("div");
+      menu.className = "filter-select-menu";
+      menu.hidden = true;
+
+      filter.append(trigger, menu);
+      trigger.addEventListener("click", () => {
+        const opening = menu.hidden;
+        document.querySelectorAll(".filter-select-menu").forEach((item) => { item.hidden = true; });
+        document.querySelectorAll(".filter-select-trigger").forEach((item) => item.setAttribute("aria-expanded", "false"));
+        menu.hidden = !opening;
+        trigger.setAttribute("aria-expanded", String(opening));
+      });
+      menu.addEventListener("change", (event) => {
+        const checkbox = event.target;
+        const allCheckbox = menu.querySelector('[value="__all__"]');
+        if (checkbox.value === "__all__") {
+          allCheckbox.checked = true;
+          menu.querySelectorAll('input:not([value="__all__"])').forEach((item) => { item.checked = false; });
+        } else {
+          allCheckbox.checked = false;
+          if (!menu.querySelector('input:not([value="__all__"]):checked')) allCheckbox.checked = true;
+        }
+        updateFilterText(filter);
+        renderDashboard();
+      });
+      document.addEventListener("click", (event) => {
+        if (!filter.contains(event.target)) {
+          menu.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+        }
+      });
+      setFilterOptions(filter, []);
+    }
+
+    function setFilterOptions(filter, values, labels = new Map()) {
+      const selectedValues = selectedFilterValues(filter);
+      const validSelectedValues = selectedValues.filter((value) => values.includes(value));
+      const menu = filter.querySelector(".filter-select-menu");
+      menu.replaceChildren();
+      filter.optionLabels = labels;
+
+      const allLabel = document.createElement("label");
+      allLabel.className = "filter-select-option";
+      allLabel.innerHTML = `<input type="checkbox" value="__all__" ${validSelectedValues.length ? "" : "checked"}> ${escapeHTML(filter.dataset.allLabel)}`;
+      menu.append(allLabel);
+
+      values.forEach((value) => {
+        const option = document.createElement("label");
+        option.className = "filter-select-option";
+        option.innerHTML = `<input type="checkbox" value="${escapeHTML(value)}" ${validSelectedValues.includes(value) ? "checked" : ""}> ${escapeHTML(labels.get(value) || value)}`;
+        menu.append(option);
+      });
+      updateFilterText(filter);
+    }
+
+    function selectedFilterValues(filter) {
+      const allCheckbox = filter.querySelector('[value="__all__"]');
+      if (!allCheckbox || allCheckbox.checked) return [];
+      return [...filter.querySelectorAll('input:not([value="__all__"]):checked')].map((checkbox) => checkbox.value);
+    }
+
+    function updateFilterText(filter) {
+      const selectedValues = selectedFilterValues(filter);
+      const text = filter.querySelector(".filter-select-trigger span");
+      if (selectedValues.length === 0) text.textContent = filter.dataset.triggerLabel;
+      else if (selectedValues.length === 1) text.textContent = filter.optionLabels?.get(selectedValues[0]) || selectedValues[0];
+      else text.textContent = `${selectedValues.length} selected`;
+    }
+
+    filterControls.forEach(setupMultiSelect);
+
+    function pickColumn(patterns, excludedIndex) {
+      for (const pattern of patterns) {
+        const index = headers.findIndex((header, headerIndex) => headerIndex !== excludedIndex && pattern.test(header));
+        if (index >= 0) return index;
+      }
+      return -1;
+    }
+
+    function parseAmount(value) {
+      let cleaned = String(value ?? "").trim();
+      if (!cleaned) return NaN;
+      const negative = /^\(.*\)$/.test(cleaned) || cleaned.startsWith("-");
+      cleaned = cleaned.replace(/[()\s]/g, "").replace(/[^\d.,]/g, "");
+      const comma = cleaned.lastIndexOf(",");
+      const dot = cleaned.lastIndexOf(".");
+      if (comma >= 0 && dot >= 0) {
+        const decimalSeparator = comma > dot ? "," : ".";
+        cleaned = cleaned.replace(/[.,]/g, (separator, offset) => offset === Math.max(comma, dot) ? "." : "");
+        if (decimalSeparator === "," && cleaned.endsWith(",")) cleaned = cleaned.slice(0, -1) + ".";
+      } else if (comma >= 0) {
+        const digitsAfter = cleaned.length - comma - 1;
+        if (digitsAfter > 0 && digitsAfter <= 2) cleaned = cleaned.replace(",", ".").replace(/,/g, "");
+        else cleaned = cleaned.replace(/,/g, "");
+      }
+      const amount = Number(cleaned);
+      if (!Number.isFinite(amount)) return NaN;
+      return negative ? -Math.abs(amount) : amount;
+    }
+
+    function parseDate(value) {
+      const text = String(value ?? "").trim();
+      if (!text) return null;
+      const slashDate = text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (slashDate) {
+        let first = Number(slashDate[1]);
+        let second = Number(slashDate[2]);
+        let year = Number(slashDate[3]);
+        if (year < 100) year += year < 50 ? 2000 : 1900;
+        let month;
+        let day;
+        if (first > 12) { day = first; month = second; }
+        else if (second > 12) { month = first; day = second; }
+        else { day = first; month = second; }
+        const date = new Date(year, month - 1, day, Number(slashDate[4] || 0), Number(slashDate[5] || 0), Number(slashDate[6] || 0));
+        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) return date;
+        return null;
+      }
+      const date = new Date(text);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatCurrency(amount) {
+      try {
+        return new Intl.NumberFormat("en-IN", { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 }).format(amount);
+      } catch {
+        return `${CURRENCY} ${amount.toFixed(2)}`;
+      }
+    }
+
+    function monthKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function dateKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    function isInvestment(transaction) {
+      return transaction.category.trim().toLowerCase() === "investment";
+    }
+
+    function monthLabel(key, year = true) {
+      const [monthYear, month] = key.split("-").map(Number);
+      const date = new Date(monthYear, month - 1, 1);
+      return new Intl.DateTimeFormat(undefined, { month: "short", ...(year ? { year: "2-digit" } : {}) }).format(date);
+    }
+
+    function dateLabel(date) {
+      return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+    }
+
+    function buildTransactions() {
+      const { date: dateIndex, amount: amountIndex, category: categoryIndex, expenseFor: forIndex, paidBy: paidByIndex, note: noteIndex } = columnMap;
+      if (dateIndex < 0 || amountIndex < 0) {
+        statusMessage.textContent = "Select both a date column and an amount column to continue.";
+        return;
+      }
+      const valid = [];
+      let skipped = 0;
+      for (const row of sourceRows) {
+        const amount = parseAmount(row[amountIndex]);
+        const date = parseDate(row[dateIndex]);
+        if (!Number.isFinite(amount) || !date) { skipped += 1; continue; }
+        const category = categoryIndex >= 0 ? String(row[categoryIndex] ?? "").trim() : "";
+        const expenseFor = forIndex >= 0 ? String(row[forIndex] ?? "").trim() : "";
+        const paidBy = paidByIndex >= 0 ? String(row[paidByIndex] ?? "").trim() : "";
+        const note = noteIndex >= 0 ? String(row[noteIndex] ?? "").trim() : "";
+        valid.push({ date, amount, category: category || "Uncategorized", expenseFor, paidBy, note });
+      }
+      transactions = valid;
+      if (!transactions.length) {
+        dashboard.hidden = true;
+        statusMessage.textContent = "No usable rows found. Check the date and amount column choices.";
+        return;
+      }
+      statusMessage.textContent = skipped ? `${skipped} row${skipped === 1 ? " was" : "s were"} skipped because the date or amount could not be read.` : "";
+      dashboard.hidden = false;
+      resetButton.hidden = false;
+      updateFilterOptions();
+      renderDashboard();
+    }
+
+    function updateFilterOptions() {
+      const months = [...new Set(transactions.map((transaction) => monthKey(transaction.date)))].sort().reverse();
+      setFilterOptions(monthFilter, months, new Map(months.map((month) => [month, monthLabel(month)])));
+
+      const valueFilters = [
+        [categoryFilter, "category"],
+        [forFilter, "expenseFor"],
+        [paidByFilter, "paidBy"]
+      ];
+      valueFilters.forEach(([select, property]) => {
+        const values = [...new Set(transactions.map((transaction) => transaction[property]).filter(Boolean))]
+          .sort((first, second) => first.localeCompare(second));
+        setFilterOptions(select, values);
+      });
+    }
+
+    function filteredTransactions() {
+      const selectedMonths = selectedFilterValues(monthFilter);
+      const selectedCategories = selectedFilterValues(categoryFilter);
+      const selectedFor = selectedFilterValues(forFilter);
+      const selectedPaidBy = selectedFilterValues(paidByFilter);
+      return transactions.filter((transaction) =>
+        (!selectedMonths.length || selectedMonths.includes(monthKey(transaction.date))) &&
+        (!selectedCategories.length || selectedCategories.includes(transaction.category)) &&
+        (!selectedFor.length || selectedFor.includes(transaction.expenseFor)) &&
+        (!selectedPaidBy.length || selectedPaidBy.includes(transaction.paidBy))
+      );
+    }
+
+    function renderPaidByChart(items) {
+      const expenseTotals = new Map();
+      const investmentTotals = new Map();
+      items.forEach((transaction) => {
+        const key = transaction.paidBy || "Unknown";
+        const totals = isInvestment(transaction) ? investmentTotals : expenseTotals;
+        totals.set(key, (totals.get(key) || 0) + transaction.amount);
+      });
+      const keys = [...new Set([...expenseTotals.keys(), ...investmentTotals.keys()])].sort();
+      const chart = document.getElementById("monthChart");
+      chart.replaceChildren();
+      document.getElementById("monthChartMeta").textContent = keys.length ? `${keys.length} paid by` : "No payers";
+      if (!keys.length) {
+        chart.innerHTML = '<div class="panel-meta">No transactions in this view.</div>';
+        return;
+      }
+      const maximum = Math.max(...keys.flatMap((key) => [
+        Math.abs(expenseTotals.get(key) || 0),
+        Math.abs(investmentTotals.get(key) || 0)
+      ]), 1);
+      keys.forEach((key) => {
+        const column = document.createElement("div");
+        column.className = "month-column";
+        const values = document.createElement("div");
+        values.className = "bar-values";
+        const expenseValue = document.createElement("span");
+        expenseValue.className = "bar-value";
+        expenseValue.textContent = formatCurrency(expenseTotals.get(key) || 0);
+        expenseValue.title = `Expense: ${expenseValue.textContent}`;
+        const investmentValue = document.createElement("span");
+        investmentValue.className = "bar-value investment";
+        investmentValue.textContent = formatCurrency(investmentTotals.get(key) || 0);
+        investmentValue.title = `Invested: ${investmentValue.textContent}`;
+        values.append(expenseValue, investmentValue);
+
+        const tracks = document.createElement("div");
+        tracks.className = "bar-group";
+        const expenseItem = document.createElement("div");
+        expenseItem.className = "bar-item";
+        const expenseTrack = document.createElement("div");
+        expenseTrack.className = "bar-track";
+        const expenseBar = document.createElement("div");
+        expenseBar.className = "bar";
+        expenseBar.style.height = `${Math.max(3, Math.abs(expenseTotals.get(key) || 0) / maximum * 100)}%`;
+        expenseTrack.append(expenseBar);
+        const expenseLabel = document.createElement("span");
+        expenseLabel.className = "bar-label";
+        expenseLabel.textContent = "Expense";
+        expenseItem.append(expenseTrack, expenseLabel);
+
+        const investmentItem = document.createElement("div");
+        investmentItem.className = "bar-item";
+        const investmentTrack = document.createElement("div");
+        investmentTrack.className = "bar-track";
+        const investmentBar = document.createElement("div");
+        investmentBar.className = "bar investment";
+        investmentBar.style.height = `${Math.max(3, Math.abs(investmentTotals.get(key) || 0) / maximum * 100)}%`;
+        investmentTrack.append(investmentBar);
+        const investmentLabel = document.createElement("span");
+        investmentLabel.className = "bar-label";
+        investmentLabel.textContent = "Investment";
+        investmentItem.append(investmentTrack, investmentLabel);
+        tracks.append(expenseItem, investmentItem);
+
+        const label = document.createElement("span");
+        label.className = "month-label";
+        label.textContent = key;
+        column.append(values, tracks, label);
+        chart.append(column);
+      });
+    }
+
+    function renderCategoryChart(items) {
+      const totals = new Map();
+      items.forEach((transaction) => totals.set(transaction.category, (totals.get(transaction.category) || 0) + transaction.amount));
+      const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const chart = document.getElementById("categoryChart");
+      chart.replaceChildren();
+      document.getElementById("categoryChartMeta").textContent = sorted.length ? `${sorted.length} shown` : "No categories";
+      if (!sorted.length) {
+        chart.innerHTML = '<div class="panel-meta">No transactions in this view.</div>';
+        return;
+      }
+      const maximum = Math.max(...sorted.map(([, amount]) => Math.abs(amount)), 1);
+      sorted.forEach(([category, amount]) => {
+        const row = document.createElement("div");
+        row.className = "category-row";
+        const name = document.createElement("span");
+        name.className = "category-name";
+        name.textContent = category;
+        name.title = category;
+        const track = document.createElement("div");
+        track.className = "category-track";
+        const bar = document.createElement("div");
+        bar.className = "category-bar";
+        bar.style.width = `${Math.max(2, Math.abs(amount) / maximum * 100)}%`;
+        track.append(bar);
+        const value = document.createElement("span");
+        value.className = "category-amount";
+        value.textContent = formatCurrency(amount);
+        row.append(name, track, value);
+        chart.append(row);
+      });
+    }
+
+    function renderRows(items) {
+      const body = document.getElementById("transactionRows");
+      body.replaceChildren();
+      const sorted = [...items].sort((a, b) => b.date - a.date).slice(0, 100);
+      document.getElementById("tableMeta").textContent = `${items.length} result${items.length === 1 ? "" : "s"}${items.length > 100 ? " · latest 100 shown" : ""}`;
+      if (!sorted.length) {
+        body.innerHTML = '<tr><td colspan="6" class="panel-meta">No transactions match these filters.</td></tr>';
+        return;
+      }
+      sorted.forEach((transaction) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${escapeHTML(dateLabel(transaction.date))}</td><td><span class="category-pill" title="${escapeHTML(transaction.category)}">${escapeHTML(transaction.category)}</span></td><td>${escapeHTML(transaction.expenseFor || "-")}</td><td>${escapeHTML(transaction.paidBy || "-")}</td><td>${escapeHTML(transaction.note || "-")}</td><td class="amount-cell">${escapeHTML(formatCurrency(transaction.amount))}</td>`;
+        body.append(row);
+      });
+    }
+
+    function renderDashboard() {
+      const items = filteredTransactions();
+      const spendingItems = items.filter((transaction) => !isInvestment(transaction));
+      const investmentItems = items.filter(isInvestment);
+      const selectedMonths = selectedFilterValues(monthFilter);
+      const selectedCategories = selectedFilterValues(categoryFilter);
+      const total = spendingItems.reduce((sum, transaction) => sum + transaction.amount, 0);
+      const investmentTotal = investmentItems.reduce((sum, transaction) => sum + transaction.amount, 0);
+      const activeDays = new Set(spendingItems.map((transaction) => dateKey(transaction.date))).size;
+      document.getElementById("totalSpent").textContent = formatCurrency(total);
+      document.getElementById("transactionCount").textContent = new Intl.NumberFormat().format(spendingItems.length);
+      document.getElementById("averageSpent").textContent = formatCurrency(activeDays ? total / activeDays : 0);
+      document.getElementById("investmentSpent").textContent = formatCurrency(investmentTotal);
+      document.getElementById("totalNote").textContent = selectedMonths.length === 0
+        ? "Across selected transactions"
+        : selectedMonths.length === 1 ? `For ${monthLabel(selectedMonths[0], true)}`
+          : `${selectedMonths.length} months selected`;
+      document.getElementById("countNote").textContent = selectedCategories.length === 0
+        ? "Recorded expenses"
+        : selectedCategories.length === 1 ? selectedCategories[0]
+          : `${selectedCategories.length} categories selected`;
+      renderPaidByChart(items);
+      renderCategoryChart(spendingItems);
+      renderRows(items);
+    }
+
+    function loadRows(rows) {
+      if (rows.length < 2) {
+        statusMessage.textContent = "This sheet has no data rows.";
+        return;
+      }
+      headers = rows[0].map((header, index) => String(header ?? "").trim() || `Column ${index + 1}`);
+      sourceRows = rows.slice(1)
+        .map((row) => headers.map((_, index) => String(row[index] ?? "")))
+        .filter((row) => row.some((cell) => cell.trim() !== ""));
+      const dateIndex = pickColumn([/^date of expense\b/i, /\bdate\b/i, /timestamp|time|when/i], -1);
+      const amountIndex = pickColumn([/amount|cost|price|total|spent|expense|value/i], dateIndex);
+      const categoryIndex = pickColumn([/category|type|merchant|vendor|store|item/i], amountIndex);
+      const forIndex = pickColumn([/^for\b/i, /expense\s+for|beneficiary|for\s+whom/i], categoryIndex);
+      const paidByIndex = pickColumn([/paid\s*by|payer/i], forIndex);
+      const noteIndex = pickColumn([/description|detail|note|memo|merchant|vendor/i], categoryIndex);
+      columnMap = { date: dateIndex, amount: amountIndex, category: categoryIndex, expenseFor: forIndex, paidBy: paidByIndex, note: noteIndex };
+      statusMessage.textContent = "";
+      buildTransactions();
+    }
+
+    connectButton.disabled = true;
+    connectButton.textContent = "Loading Google sign-in";
+    const identityScript = document.createElement("script");
+    identityScript.src = "https://accounts.google.com/gsi/client";
+    identityScript.async = true;
+    identityScript.onload = () => {
+      connectButton.disabled = false;
+      connectButton.textContent = "Connect Google Sheet";
+    };
+    identityScript.onerror = () => {
+      connectButton.disabled = false;
+      connectButton.textContent = "Google sign-in unavailable";
+      statusMessage.textContent = "Google sign-in could not load. Check your internet connection and reload.";
+    };
+    document.head.append(identityScript);
+
+    function connectToGoogleSheet() {
+      const config = window.EXPENSE_GOOGLE_CONFIG || {};
+      if (!config.clientId || String(config.clientId).startsWith("PASTE_")) {
+        statusMessage.textContent = "Complete the one-time Google setup in SETUP.md and google-config.js first.";
+        return;
+      }
+      if (!window.google?.accounts?.oauth2) {
+        statusMessage.textContent = "Google sign-in is still loading. Try again in a moment.";
+        return;
+      }
+
+      connectButton.disabled = true;
+      connectButton.textContent = "Waiting for Google";
+      tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: config.clientId,
+        scope: GOOGLE_SHEETS_READ_SCOPE,
+        callback: async (response) => {
+          if (response.error || !response.access_token) {
+            statusMessage.textContent = response.error_description || response.error || "Google sign-in was not completed.";
+            connectButton.disabled = false;
+            connectButton.textContent = "Connect Google Sheet";
+            return;
+          }
+          accessToken = response.access_token;
+          await readGoogleSheet();
+        },
+        error_callback: (error) => {
+          statusMessage.textContent = error.message || "Google sign-in could not be opened.";
+          connectButton.disabled = false;
+          connectButton.textContent = "Connect Google Sheet";
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+    }
+
+    async function googleApiGet(url) {
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error?.message || `Google API request failed (${response.status}).`);
+      return body;
+    }
+
+    async function readGoogleSheet() {
+      connectButton.disabled = true;
+      connectButton.textContent = "Reading sheet";
+      statusMessage.textContent = "Reading the linked spreadsheet…";
+      try {
+        const metadataUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}`);
+        metadataUrl.searchParams.set("fields", "sheets.properties(sheetId,title)");
+        const metadata = await googleApiGet(metadataUrl);
+        const sheet = metadata.sheets?.map((entry) => entry.properties)
+          .find((properties) => Number(properties.sheetId) === TARGET_SHEET_GID);
+        if (!sheet) throw new Error("The linked tab could not be found in this spreadsheet.");
+
+        const range = `'${sheet.title.replace(/'/g, "''")}'!A:AZ`;
+        const valuesUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/${encodeURIComponent(range)}`);
+        valuesUrl.searchParams.set("valueRenderOption", "FORMATTED_VALUE");
+        const result = await googleApiGet(valuesUrl);
+        loadRows(result.values || []);
+        if (transactions.length) statusMessage.textContent = "Connected to Expense tracker (Responses).";
+      } catch (error) {
+        statusMessage.textContent = error.message || "Could not read the linked spreadsheet.";
+      } finally {
+        connectButton.disabled = false;
+        connectButton.textContent = "Connect Google Sheet";
+      }
+    }
+
+    connectButton.addEventListener("click", connectToGoogleSheet);
+    resetButton.addEventListener("click", () => {
+      sourceRows = [];
+      headers = [];
+      transactions = [];
+      columnMap = {};
+      dashboard.hidden = true;
+      resetButton.hidden = true;
+      statusMessage.textContent = "";
+      filterControls.forEach((filter) => setFilterOptions(filter, []));
+    });
+  </script>
+</body>
+</html>
